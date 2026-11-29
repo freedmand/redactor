@@ -161,12 +161,6 @@ async function ensureModelLoaded(): Promise<void> {
       progress_callback: makeProgressCallback(`Loading ${GROUNDING_DINO.name}…`),
     });
 
-    // On mobile, reduce Grounding DINO's internal inference tensor from 800×1333 to 480×640
-    // (~3× fewer attention tokens / ~65% lower activation RAM) while keeping exports full-res.
-    if (isMobileUA && processor?.image_processor) {
-      processor.image_processor.size = { shortest_edge: 480, longest_edge: 640 };
-    }
-
     const lowMemSessionOptions = isMobileUA
       ? { enableCpuMemArena: false, enableMemPattern: false }
       : undefined;
