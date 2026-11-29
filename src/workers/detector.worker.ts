@@ -99,9 +99,8 @@ async function ensureModelLoaded(): Promise<void> {
 
   loadingPromise = (async () => {
     const fileProgress = new Map<string, { loaded: number; total: number }>();
-    // Mobile forces WASM (int8 ~204 MB) to avoid iOS Safari WebGPU Metal crashes;
-    // Desktop uses WebGPU (q4f16 ~151 MB) with automatic WASM fallback.
-    const webgpuAvailable = isMobileUA ? false : await hasWebGPU();
+    // Use WebGPU (q4f16 ~151 MB) everywhere when available, with automatic WASM fallback.
+    const webgpuAvailable = await hasWebGPU();
     activeDevice = webgpuAvailable ? 'webgpu' : 'wasm';
     const estimatedBytes = (activeDevice === 'webgpu' ? 151 : 204) * 1024 * 1024;
 
@@ -160,6 +159,12 @@ async function ensureModelLoaded(): Promise<void> {
     processor = await AutoProcessor.from_pretrained(GROUNDING_DINO.repo, {
       progress_callback: makeProgressCallback(`Loading ${GROUNDING_DINO.name}…`),
     });
+
+    // On mobile, reduce Grounding DINO's internal inference tensor from 800×1333 to 480×640
+    // (~3× fewer attention tokens) while keeping rendering and exports full-res.
+    if (isMobileUA && processor?.image_processor) {
+      processor.image_processor.size = { shortest_edge: 480, longest_edge: 640 };
+    }
 
     const lowMemSessionOptions = isMobileUA
       ? { enableCpuMemArena: false, enableMemPattern: false }
