@@ -64,6 +64,15 @@ export const StatusBar: React.FC<StatusBarProps> = ({ status, regionCount }) => 
           </span>
           <span style={{ color: 'var(--text-tertiary)' }}>·</span>
           <span>100% local · Zero uploads</span>
+          <span style={{ color: 'var(--text-tertiary)' }}>·</span>
+          <a
+            href="https://github.com/freedmand/redactor"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="statusbar-link"
+          >
+            GitHub
+          </a>
         </div>
 
         <div className="statusbar-right">

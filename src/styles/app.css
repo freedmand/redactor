@@ -984,6 +984,17 @@ body,
   min-width: 0;
 }
 
+.statusbar-link {
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 0.12s ease;
+}
+
+.statusbar-link:hover {
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
 .model-trigger {
   display: inline-flex;
   align-items: center;
