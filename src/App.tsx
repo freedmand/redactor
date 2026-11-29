@@ -7,7 +7,7 @@ import { StatusBar } from './components/StatusBar';
 import { Toast } from './components/Toast';
 import { Toolbar } from './components/Toolbar';
 import { extractJpegExifSegments } from './lib/exif';
-import { ACTIVE_MODEL_INFO } from './lib/models';
+import { GROUNDING_DINO } from './lib/models';
 import { sampleBorderColor } from './lib/renderer';
 import type {
   CanvasViewMode,
@@ -70,10 +70,10 @@ export const App: React.FC = () => {
     phase: 'downloading',
     device: 'detecting',
     progress: 0.02,
-    stageLabel: `Loading ${ACTIVE_MODEL_INFO.name}…`,
-    detailLabel: `First load downloads ${ACTIVE_MODEL_INFO.sizeLabel} and caches it in your browser`,
+    stageLabel: `Loading ${GROUNDING_DINO.name}…`,
+    detailLabel: `First load downloads ${GROUNDING_DINO.sizeLabel} and caches it in your browser`,
     loadedBytes: 0,
-    totalBytes: ACTIVE_MODEL_INFO.sizeMB * 1024 * 1024,
+    totalBytes: GROUNDING_DINO.sizeMB * 1024 * 1024,
   });
 
   const workerRef = useRef<Worker | null>(null);
