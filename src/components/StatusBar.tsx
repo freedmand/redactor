@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircle2, Loader2 } from 'lucide-react';
-import { GROUNDING_DINO } from '../lib/models';
+import { ACTIVE_MODEL_INFO } from '../lib/models';
 import type { ModelStatus } from '../types/redaction';
 
 interface StatusBarProps {
@@ -55,7 +55,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({ status, regionCount }) => 
                       : ''
               }`}
             />
-            {GROUNDING_DINO.name}
+            {ACTIVE_MODEL_INFO.name}
           </span>
 
           <span style={{ color: 'var(--text-tertiary)' }}>·</span>

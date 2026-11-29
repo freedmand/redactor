@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ImagePlus, Loader2, Search, ShieldCheck } from 'lucide-react';
-import { GROUNDING_DINO } from '../lib/models';
+import { ACTIVE_MODEL_INFO } from '../lib/models';
 import { RedactionCompositor } from '../lib/renderer';
 import type { CanvasViewMode, LoadedPhoto, ModelStatus, RedactionRegion } from '../types/redaction';
 
@@ -289,7 +289,7 @@ export const CanvasStage: React.FC<CanvasStageProps> = ({
             <span className="empty-note">
               You can also drag &amp; drop an image here or paste from clipboard (⌘V).
               <br />
-              {GROUNDING_DINO.name} ({GROUNDING_DINO.sizeLabel}) loads once in the background and
+              {ACTIVE_MODEL_INFO.name} ({ACTIVE_MODEL_INFO.sizeLabel}) loads once in the background and
               stays cached in your browser.
             </span>
           </div>

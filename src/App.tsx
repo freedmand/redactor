@@ -7,7 +7,7 @@ import { StatusBar } from './components/StatusBar';
 import { Toast } from './components/Toast';
 import { Toolbar } from './components/Toolbar';
 import { extractJpegExifSegments } from './lib/exif';
-import { GROUNDING_DINO } from './lib/models';
+import { ACTIVE_MODEL_INFO } from './lib/models';
 import { sampleBorderColor } from './lib/renderer';
 import type {
   CanvasViewMode,
@@ -20,29 +20,6 @@ import { DEFAULT_EFFECT } from './types/redaction';
 
 function uid(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-function makeDetectionBlob(img: HTMLImageElement, maxSide: number): Promise<Blob> {
-  const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
-  const w = Math.max(1, Math.round(img.naturalWidth * scale));
-  const h = Math.max(1, Math.round(img.naturalHeight * scale));
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
-  ctx.drawImage(img, 0, 0, w, h);
-  return new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (blob) => {
-        canvas.width = 0;
-        canvas.height = 0;
-        if (blob) resolve(blob);
-        else reject(new Error('Failed to prepare image for detection'));
-      },
-      'image/jpeg',
-      0.85
-    );
-  });
 }
 
 function getInitialTheme(): 'light' | 'dark' {
@@ -93,10 +70,10 @@ export const App: React.FC = () => {
     phase: 'downloading',
     device: 'detecting',
     progress: 0.02,
-    stageLabel: `Loading ${GROUNDING_DINO.name}…`,
-    detailLabel: `First load downloads ${GROUNDING_DINO.sizeLabel} and caches it in your browser`,
+    stageLabel: `Loading ${ACTIVE_MODEL_INFO.name}…`,
+    detailLabel: `First load downloads ${ACTIVE_MODEL_INFO.sizeLabel} and caches it in your browser`,
     loadedBytes: 0,
-    totalBytes: GROUNDING_DINO.sizeMB * 1024 * 1024,
+    totalBytes: ACTIVE_MODEL_INFO.sizeMB * 1024 * 1024,
   });
 
   const workerRef = useRef<Worker | null>(null);
@@ -296,33 +273,24 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('paste', onPaste);
   }, [loadPhotoFile, showToast]);
 
-  // Run AI detection (sends a compact downscaled copy to avoid mobile OOM; export stays full-res)
+  // Run AI detection on the full-resolution image blob
   const runDetect = useCallback(
-    async (overridePrompt?: string) => {
+    (overridePrompt?: string) => {
       const query = (overridePrompt ?? prompt).trim();
-      if (!query || !photo || !workerRef.current) return;
+      if (!query || !photo || !photoBlobRef.current || !workerRef.current) return;
       if (overridePrompt) setPrompt(overridePrompt);
 
-      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-      const maxSide = isMobile ? 640 : 800;
-
-      try {
-        const detectBlob = await makeDetectionBlob(photo.bitmap, maxSide);
-        const requestId = uid();
-        activeRequestIdRef.current = requestId;
-        workerRef.current.postMessage({
-          type: 'detect',
-          requestId,
-          prompt: query,
-          imageBlob: detectBlob,
-        });
-      } catch (err) {
-        showToast(
-          `Could not prepare photo: ${err instanceof Error ? err.message : String(err)}`
-        );
-      }
+      const requestId = uid();
+      activeRequestIdRef.current = requestId;
+      workerRef.current.postMessage({
+        type: 'detect',
+        requestId,
+        photoId: photoIdRef.current,
+        prompt: query,
+        imageBlob: photoBlobRef.current,
+      });
     },
-    [photo, prompt, showToast]
+    [photo, prompt]
   );
 
   // Region selection & editing
