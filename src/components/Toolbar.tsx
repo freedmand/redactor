@@ -3,6 +3,7 @@ import {
   Download,
   Eye,
   ImagePlus,
+  Layers,
   Moon,
   Redo2,
   Shield,
@@ -28,6 +29,8 @@ interface ToolbarProps {
   onExport: () => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
+  mobilePanel: 'none' | 'regions' | 'style';
+  onToggleMobilePanel: (panel: 'regions' | 'style') => void;
 }
 
 export const Toolbar: React.FC<ToolbarProps> = ({
@@ -45,10 +48,22 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onExport,
   theme,
   onToggleTheme,
+  mobilePanel,
+  onToggleMobilePanel,
 }) => {
   return (
     <header className="toolbar">
       <div className="toolbar-left">
+        <button
+          type="button"
+          className={`btn btn-sm mobile-only ${mobilePanel === 'regions' ? 'btn-active' : ''}`}
+          onClick={() => onToggleMobilePanel('regions')}
+          title="Regions & Quick Detect"
+        >
+          <Layers size={13} />
+          {regionCount > 0 && <span className="tabular">{regionCount}</span>}
+        </button>
+
         <div className="app-brand">
           <div className="brand-icon" aria-hidden="true">
             <Shield size={15} strokeWidth={2.2} />
@@ -75,7 +90,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 title="Show draggable region boxes (E)"
               >
                 <SlidersHorizontal size={11.5} />
-                Edit
+                <span className="hide-xs">Edit</span>
               </button>
               <button
                 type="button"
@@ -84,7 +99,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 title="Preview clean final photo with no boxes (P)"
               >
                 <Sparkles size={11.5} />
-                Final
+                <span className="hide-xs">Final</span>
               </button>
               <button
                 type="button"
@@ -93,11 +108,11 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                 title="View unredacted original (or hold Space)"
               >
                 <Eye size={11.5} />
-                Original
+                <span className="hide-xs">Original</span>
               </button>
             </div>
 
-            <div className="segmented" role="group" aria-label="Zoom">
+            <div className="segmented hide-mobile" role="group" aria-label="Zoom">
               <button
                 type="button"
                 className={`segmented-btn ${zoomMode === 'fit' ? 'active' : ''}`}
@@ -114,7 +129,7 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               </button>
             </div>
 
-            <div style={{ display: 'flex', gap: 4 }}>
+            <div className="hide-mobile" style={{ display: 'flex', gap: 4 }}>
               <button
                 type="button"
                 className="btn btn-icon"
@@ -141,16 +156,25 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       <div className="toolbar-right">
         <button
           type="button"
-          className="btn btn-ghost btn-icon"
+          className={`btn btn-sm mobile-only ${mobilePanel === 'style' ? 'btn-active' : ''}`}
+          onClick={() => onToggleMobilePanel('style')}
+          title="Redaction Style"
+        >
+          <SlidersHorizontal size={13} />
+        </button>
+
+        <button
+          type="button"
+          className="btn btn-ghost btn-icon hide-mobile"
           onClick={onToggleTheme}
           title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
         >
           {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
         </button>
 
-        <button type="button" className="btn" onClick={onOpenPhoto}>
+        <button type="button" className="btn" onClick={onOpenPhoto} title={photo ? 'Replace Photo' : 'Open Photo'}>
           <ImagePlus size={13} />
-          {photo ? 'Replace Photo' : 'Open Photo'}
+          <span className="hide-mobile">{photo ? 'Replace Photo' : 'Open Photo'}</span>
         </button>
 
         <button
@@ -158,9 +182,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           className="btn btn-primary"
           onClick={onExport}
           disabled={!photo}
+          title="Export"
         >
           <Download size={13} />
-          Export
+          <span className="hide-xs">Export</span>
         </button>
       </div>
     </header>

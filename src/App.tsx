@@ -54,6 +54,7 @@ export const App: React.FC = () => {
   const [isScrubbing, setIsScrubbing] = useState(false);
 
   const [drawMode, setDrawMode] = useState(false);
+  const [mobilePanel, setMobilePanel] = useState<'none' | 'regions' | 'style'>('none');
   const [prompt, setPrompt] = useState('');
   const [replaceAi, setReplaceAi] = useState(false);
   const [showExport, setShowExport] = useState(false);
@@ -563,27 +564,44 @@ export const App: React.FC = () => {
         onExport={() => setShowExport(true)}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        mobilePanel={mobilePanel}
+        onToggleMobilePanel={(panel) =>
+          setMobilePanel((curr) => (curr === panel ? 'none' : panel))
+        }
       />
 
       <div className="workspace">
-        <Sidebar
-          hasPhoto={Boolean(photo)}
-          isBusy={isDetecting}
-          regions={regions}
-          selectedIds={selectedIds}
-          drawMode={drawMode}
-          onToggleDrawMode={() => {
-            setViewMode('edit');
-            setDrawMode((v) => !v);
-          }}
-          onQuickDetect={(q) => runDetect(q)}
-          onSelectRegion={(id, additive) => {
-            handleSelectRegion(id, additive);
-          }}
-          onToggleVisible={handleToggleVisible}
-          onDeleteRegion={handleDeleteRegion}
-          onClearAll={handleClearAll}
-        />
+        {mobilePanel !== 'none' && (
+          <div
+            className="mobile-drawer-backdrop"
+            onClick={() => setMobilePanel('none')}
+          />
+        )}
+
+        <div className={`drawer-slot drawer-left ${mobilePanel === 'regions' ? 'open' : ''}`}>
+          <Sidebar
+            hasPhoto={Boolean(photo)}
+            isBusy={isDetecting}
+            regions={regions}
+            selectedIds={selectedIds}
+            drawMode={drawMode}
+            onToggleDrawMode={() => {
+              setViewMode('edit');
+              setDrawMode((v) => !v);
+              setMobilePanel('none');
+            }}
+            onQuickDetect={(q) => {
+              setMobilePanel('none');
+              runDetect(q);
+            }}
+            onSelectRegion={(id, additive) => {
+              handleSelectRegion(id, additive);
+            }}
+            onToggleVisible={handleToggleVisible}
+            onDeleteRegion={handleDeleteRegion}
+            onClearAll={handleClearAll}
+          />
+        </div>
 
         <CanvasStage
           photo={photo}
@@ -606,19 +624,21 @@ export const App: React.FC = () => {
           onCreateManualRegion={handleCreateManualRegion}
         />
 
-        <Inspector
-          selectedRegions={selectedRegions}
-          allRegions={regions}
-          defaultEffect={defaultEffect}
-          hasPhoto={Boolean(photo)}
-          onUpdateEffect={handleUpdateEffect}
-          onScrubChange={setIsScrubbing}
-          onRenameRegion={handleRenameRegion}
-          onDuplicateSelected={handleDuplicateSelected}
-          onDeleteSelected={handleDeleteSelected}
-          onApplyToAll={handleApplyToAll}
-          onMatchBackground={handleMatchBackground}
-        />
+        <div className={`drawer-slot drawer-right ${mobilePanel === 'style' ? 'open' : ''}`}>
+          <Inspector
+            selectedRegions={selectedRegions}
+            allRegions={regions}
+            defaultEffect={defaultEffect}
+            hasPhoto={Boolean(photo)}
+            onUpdateEffect={handleUpdateEffect}
+            onScrubChange={setIsScrubbing}
+            onRenameRegion={handleRenameRegion}
+            onDuplicateSelected={handleDuplicateSelected}
+            onDeleteSelected={handleDeleteSelected}
+            onApplyToAll={handleApplyToAll}
+            onMatchBackground={handleMatchBackground}
+          />
+        </div>
       </div>
 
       <StatusBar status={status} regionCount={regions.length} />

@@ -62,8 +62,8 @@ export const StatusBar: React.FC<StatusBarProps> = ({ status, regionCount }) => 
           <span className="tabular">
             {regionCount} {regionCount === 1 ? 'region' : 'regions'}
           </span>
-          <span style={{ color: 'var(--text-tertiary)' }}>·</span>
-          <span>100% local · Zero uploads</span>
+          <span className="hide-mobile" style={{ color: 'var(--text-tertiary)' }}>·</span>
+          <span className="hide-mobile">100% local · Zero uploads</span>
           <span style={{ color: 'var(--text-tertiary)' }}>·</span>
           <a
             href="https://github.com/freedmand/redactor"
