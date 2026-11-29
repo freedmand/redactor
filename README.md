@@ -2,7 +2,7 @@
 
 Static browser photo redactor using local Grounding DINO Tiny (`@huggingface/transformers`).
 
-Live: https://dsf.io/redact
+Live: https://dsf.io/redactor
 
 Built with Gemini Neon.
 
