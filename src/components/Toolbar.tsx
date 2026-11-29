@@ -3,10 +3,10 @@ import {
   Download,
   Eye,
   ImagePlus,
-  Layers,
   Moon,
+  PanelLeft,
+  PanelRight,
   Redo2,
-  Shield,
   SlidersHorizontal,
   Sparkles,
   Sun,
@@ -29,8 +29,10 @@ interface ToolbarProps {
   onExport: () => void;
   theme: 'light' | 'dark';
   onToggleTheme: () => void;
-  mobilePanel: 'none' | 'regions' | 'style';
-  onToggleMobilePanel: (panel: 'regions' | 'style') => void;
+  leftOpen: boolean;
+  rightOpen: boolean;
+  onToggleLeft: () => void;
+  onToggleRight: () => void;
 }
 
 export const Toolbar: React.FC<ToolbarProps> = ({
@@ -48,26 +50,33 @@ export const Toolbar: React.FC<ToolbarProps> = ({
   onExport,
   theme,
   onToggleTheme,
-  mobilePanel,
-  onToggleMobilePanel,
+  leftOpen,
+  rightOpen,
+  onToggleLeft,
+  onToggleRight,
 }) => {
   return (
     <header className="toolbar">
       <div className="toolbar-left">
         <button
           type="button"
-          className={`btn btn-sm mobile-only ${mobilePanel === 'regions' ? 'btn-active' : ''}`}
-          onClick={() => onToggleMobilePanel('regions')}
-          title="Regions & Quick Detect"
+          className={`btn btn-ghost btn-icon ${leftOpen ? 'btn-panel-active' : ''}`}
+          onClick={onToggleLeft}
+          title={leftOpen ? 'Hide Regions sidebar' : 'Show Regions sidebar'}
+          aria-label="Toggle Regions sidebar"
         >
-          <Layers size={13} />
-          {regionCount > 0 && <span className="tabular">{regionCount}</span>}
+          <PanelLeft size={15} />
         </button>
 
-        <div className="app-brand">
-          <div className="brand-icon" aria-hidden="true">
-            <Shield size={15} strokeWidth={2.2} />
-          </div>
+        <div className="app-brand hide-mobile">
+          <img
+            src="./favicon.svg"
+            alt=""
+            className="brand-favicon"
+            width={22}
+            height={22}
+            aria-hidden="true"
+          />
           <div className="brand-meta">
             <span className="brand-title">{photo ? photo.name : 'Redactor'}</span>
             <span className="brand-subtitle tabular">
@@ -80,7 +89,9 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       </div>
 
       <div className="toolbar-center">
-        {photo && (
+        {!photo ? (
+          <span className="mobile-center-title">Redactor</span>
+        ) : (
           <>
             <div className="segmented" role="group" aria-label="Preview mode">
               <button
@@ -156,15 +167,6 @@ export const Toolbar: React.FC<ToolbarProps> = ({
       <div className="toolbar-right">
         <button
           type="button"
-          className={`btn btn-sm mobile-only ${mobilePanel === 'style' ? 'btn-active' : ''}`}
-          onClick={() => onToggleMobilePanel('style')}
-          title="Redaction Style"
-        >
-          <SlidersHorizontal size={13} />
-        </button>
-
-        <button
-          type="button"
           className="btn btn-ghost btn-icon hide-mobile"
           onClick={onToggleTheme}
           title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
@@ -172,7 +174,12 @@ export const Toolbar: React.FC<ToolbarProps> = ({
           {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
         </button>
 
-        <button type="button" className="btn" onClick={onOpenPhoto} title={photo ? 'Replace Photo' : 'Open Photo'}>
+        <button
+          type="button"
+          className="btn"
+          onClick={onOpenPhoto}
+          title={photo ? 'Replace Photo' : 'Open Photo'}
+        >
           <ImagePlus size={13} />
           <span className="hide-mobile">{photo ? 'Replace Photo' : 'Open Photo'}</span>
         </button>
@@ -186,6 +193,16 @@ export const Toolbar: React.FC<ToolbarProps> = ({
         >
           <Download size={13} />
           <span className="hide-xs">Export</span>
+        </button>
+
+        <button
+          type="button"
+          className={`btn btn-ghost btn-icon ${rightOpen ? 'btn-panel-active' : ''}`}
+          onClick={onToggleRight}
+          title={rightOpen ? 'Hide Style inspector' : 'Show Style inspector'}
+          aria-label="Toggle Style inspector"
+        >
+          <PanelRight size={15} />
         </button>
       </div>
     </header>

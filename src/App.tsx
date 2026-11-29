@@ -77,7 +77,12 @@ export const App: React.FC = () => {
   const [isScrubbing, setIsScrubbing] = useState(false);
 
   const [drawMode, setDrawMode] = useState(false);
-  const [mobilePanel, setMobilePanel] = useState<'none' | 'regions' | 'style'>('none');
+  const [leftOpen, setLeftOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 900 : true
+  );
+  const [rightOpen, setRightOpen] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth > 900 : true
+  );
   const [prompt, setPrompt] = useState('');
   const [replaceAi, setReplaceAi] = useState(false);
   const [showExport, setShowExport] = useState(false);
@@ -568,6 +573,25 @@ export const App: React.FC = () => {
 
   const isDetecting = status.phase === 'detecting';
 
+  const isNarrowViewport = () =>
+    typeof window !== 'undefined' && window.innerWidth <= 900;
+
+  const handleToggleLeft = () => {
+    setLeftOpen((prev) => {
+      const next = !prev;
+      if (next && isNarrowViewport()) setRightOpen(false);
+      return next;
+    });
+  };
+
+  const handleToggleRight = () => {
+    setRightOpen((prev) => {
+      const next = !prev;
+      if (next && isNarrowViewport()) setLeftOpen(false);
+      return next;
+    });
+  };
+
   return (
     <div className="app-shell">
       <input
@@ -597,21 +621,24 @@ export const App: React.FC = () => {
         onExport={() => setShowExport(true)}
         theme={theme}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-        mobilePanel={mobilePanel}
-        onToggleMobilePanel={(panel) =>
-          setMobilePanel((curr) => (curr === panel ? 'none' : panel))
-        }
+        leftOpen={leftOpen}
+        rightOpen={rightOpen}
+        onToggleLeft={handleToggleLeft}
+        onToggleRight={handleToggleRight}
       />
 
       <div className="workspace">
-        {mobilePanel !== 'none' && (
+        {(leftOpen || rightOpen) && (
           <div
             className="mobile-drawer-backdrop"
-            onClick={() => setMobilePanel('none')}
+            onClick={() => {
+              setLeftOpen(false);
+              setRightOpen(false);
+            }}
           />
         )}
 
-        <div className={`drawer-slot drawer-left ${mobilePanel === 'regions' ? 'open' : ''}`}>
+        <div className={`drawer-slot drawer-left ${leftOpen ? 'open' : 'collapsed'}`}>
           <Sidebar
             hasPhoto={Boolean(photo)}
             isBusy={isDetecting}
@@ -621,11 +648,11 @@ export const App: React.FC = () => {
             onToggleDrawMode={() => {
               setViewMode('edit');
               setDrawMode((v) => !v);
-              setMobilePanel('none');
+              if (isNarrowViewport()) setLeftOpen(false);
             }}
             onQuickDetect={(q) => {
-              setMobilePanel('none');
-              runDetect(q);
+              if (isNarrowViewport()) setLeftOpen(false);
+              void runDetect(q);
             }}
             onSelectRegion={(id, additive) => {
               handleSelectRegion(id, additive);
@@ -649,7 +676,7 @@ export const App: React.FC = () => {
           status={status}
           onPromptChange={setPrompt}
           onReplaceAiChange={setReplaceAi}
-          onRunPrompt={() => runDetect()}
+          onRunPrompt={() => void runDetect()}
           onOpenPhoto={() => fileInputRef.current?.click()}
           onDropFile={(f) => void loadPhotoFile(f)}
           onSelectRegion={handleSelectRegion}
@@ -657,7 +684,7 @@ export const App: React.FC = () => {
           onCreateManualRegion={handleCreateManualRegion}
         />
 
-        <div className={`drawer-slot drawer-right ${mobilePanel === 'style' ? 'open' : ''}`}>
+        <div className={`drawer-slot drawer-right ${rightOpen ? 'open' : 'collapsed'}`}>
           <Inspector
             selectedRegions={selectedRegions}
             allRegions={regions}
