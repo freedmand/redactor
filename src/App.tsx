@@ -22,6 +22,29 @@ function uid(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function makeDetectionBlob(img: HTMLImageElement, maxSide: number): Promise<Blob> {
+  const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.max(1, Math.round(img.naturalWidth * scale));
+  const h = Math.max(1, Math.round(img.naturalHeight * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  ctx.drawImage(img, 0, 0, w, h);
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        canvas.width = 0;
+        canvas.height = 0;
+        if (blob) resolve(blob);
+        else reject(new Error('Failed to prepare image for detection'));
+      },
+      'image/jpeg',
+      0.85
+    );
+  });
+}
+
 function getInitialTheme(): 'light' | 'dark' {
   if (typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches) {
     return 'dark';
@@ -268,23 +291,33 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('paste', onPaste);
   }, [loadPhotoFile, showToast]);
 
-  // Run AI detection
+  // Run AI detection (sends a compact downscaled copy to avoid mobile OOM; export stays full-res)
   const runDetect = useCallback(
-    (overridePrompt?: string) => {
+    async (overridePrompt?: string) => {
       const query = (overridePrompt ?? prompt).trim();
-      if (!query || !photo || !photoBlobRef.current || !workerRef.current) return;
+      if (!query || !photo || !workerRef.current) return;
       if (overridePrompt) setPrompt(overridePrompt);
 
-      const requestId = uid();
-      activeRequestIdRef.current = requestId;
-      workerRef.current.postMessage({
-        type: 'detect',
-        requestId,
-        prompt: query,
-        imageBlob: photoBlobRef.current,
-      });
+      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+      const maxSide = isMobile ? 640 : 800;
+
+      try {
+        const detectBlob = await makeDetectionBlob(photo.bitmap, maxSide);
+        const requestId = uid();
+        activeRequestIdRef.current = requestId;
+        workerRef.current.postMessage({
+          type: 'detect',
+          requestId,
+          prompt: query,
+          imageBlob: detectBlob,
+        });
+      } catch (err) {
+        showToast(
+          `Could not prepare photo: ${err instanceof Error ? err.message : String(err)}`
+        );
+      }
     },
-    [photo, prompt]
+    [photo, prompt, showToast]
   );
 
   // Region selection & editing

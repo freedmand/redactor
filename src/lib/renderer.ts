@@ -42,10 +42,17 @@ export class RedactionCompositor {
     const existing = this.blurCache.get(key);
     if (existing) return existing;
 
-    // Keep cache bounded so memory stays tiny
-    if (this.blurCache.size > 16) {
+    // Keep cache bounded so memory stays tiny (especially on mobile Safari)
+    if (this.blurCache.size > 4) {
       const firstKey = this.blurCache.keys().next().value;
-      if (firstKey) this.blurCache.delete(firstKey);
+      if (firstKey) {
+        const old = this.blurCache.get(firstKey);
+        if (old) {
+          old.width = 0;
+          old.height = 0;
+        }
+        this.blurCache.delete(firstKey);
+      }
     }
 
     const c = document.createElement('canvas');

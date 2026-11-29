@@ -2,11 +2,17 @@ import { env, pipeline, RawImage } from '@huggingface/transformers';
 import { GROUNDING_DINO } from '../lib/models';
 import type { WorkerPhase } from '../types/redaction';
 
+const isMobileUA =
+  typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
 env.allowLocalModels = false;
 env.useBrowserCache = true;
 if (env.backends?.onnx?.wasm) {
   env.backends.onnx.wasm.wasmPaths =
     'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.0-dev.20260914-8d85527a0/dist/';
+  if (isMobileUA) {
+    env.backends.onnx.wasm.numThreads = 1;
+  }
 }
 
 interface DetectRequest {
@@ -145,10 +151,15 @@ async function ensureModelLoaded(): Promise<void> {
       totalBytes: estimatedBytes,
     });
 
+    const lowMemSessionOptions = isMobileUA
+      ? { enableCpuMemArena: false, enableMemPattern: false }
+      : undefined;
+
     try {
       detectorPipe = await pipeline('zero-shot-object-detection', GROUNDING_DINO.repo, {
         dtype: activeDevice === 'webgpu' ? 'q4f16' : 'int8',
         device: activeDevice,
+        session_options: lowMemSessionOptions,
         progress_callback: makeProgressCallback(`Loading ${GROUNDING_DINO.name}…`),
       });
     } catch {
@@ -158,6 +169,7 @@ async function ensureModelLoaded(): Promise<void> {
       detectorPipe = await pipeline('zero-shot-object-detection', GROUNDING_DINO.repo, {
         dtype: 'int8',
         device: 'wasm',
+        session_options: lowMemSessionOptions,
         progress_callback: makeProgressCallback(`Loading ${GROUNDING_DINO.name} (WASM)…`),
       });
     }
